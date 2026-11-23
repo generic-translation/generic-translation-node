@@ -1,0 +1,4 @@
+# Standalone project (no parent workspace). esbuild ships prebuilt binaries as
+# optional dependencies, so its postinstall script is not needed.
+allowBuilds:
+  esbuild: false

@@ -1,0 +1,15 @@
+{
+  "name": "loqua-express-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Minimal Express app localised with @loqua/node.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@loqua/node": "link:../..",
+    "express": "^4.21.2"
+  }
+}

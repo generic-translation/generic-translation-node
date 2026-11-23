@@ -1,0 +1,10 @@
+{
+  "333c3376162fb92a979a614573ccdf55": "Bon retour, {name} !",
+  "1cbffbfdf0fd8be50c57b43e0f12345f": "Vous avez {count, plural, =0 {aucune commande} one {# commande} other {# commandes}}.",
+  "81ec892dc1f658ed0b5b0474efc5dd40": "Lisez la <0>documentation</0> pour en savoir plus.",
+  "86f132b38a260371f9260c21ae15ba94": "Votre panier est vide.",
+  "ce49ab17900060e54a5b1fa70b351219": "Facture {number}",
+  "56c8fc2d3f8b0c0b17baa328700b1cbc": "Accueil",
+  "8dc6d228ad478add9f669e9ec4860a4c": "Commandes",
+  "0b1c8d53bd4fedc7364bb7623cc874c7": "Enregistrer"
+}

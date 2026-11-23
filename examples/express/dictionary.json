@@ -1,0 +1,9 @@
+{
+  "nav": {
+    "home": "Home",
+    "orders": "Orders"
+  },
+  "actions": {
+    "save": ["Save", { "context": "button label" }]
+  }
+}
