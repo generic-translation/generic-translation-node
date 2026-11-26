@@ -1,6 +1,6 @@
 # @loqua/node
 
-> **Not on npm yet.** The `@loqua/*` packages and the `loqua` CLI are not published to the npm registry, so the `npm install` / `npx loqua` commands below will not work as written until they are. For now, clone [JacobFV/loqua](https://github.com/JacobFV/loqua) with `--recurse-submodules`, run `pnpm run bootstrap`, and link the packages (`pnpm add link:/path/to/loqua/packages/react`) or run the CLI with `node /path/to/loqua/packages/cli/dist/cli.js`.
+> **Not on npm yet.** The `@loqua/*` packages are built and verified for publishing but have not been published to the npm registry yet, so the `npm install` / `npx @loqua/cli` commands below will not work until they are. The command-line tool is the `@loqua/cli` package (the unscoped name `loqua` is taken on npm by an unrelated project); once installed it provides a `loqua` binary. Until release, clone [JacobFV/loqua](https://github.com/JacobFV/loqua) with `--recurse-submodules`, run `pnpm run bootstrap`, and link the packages (for example `pnpm add link:/path/to/loqua/packages/react`) or run the CLI with `node /path/to/loqua/packages/cli/dist/cli.js`.
 
 Server-side internationalization for Node backends. Translate API responses, emails,
 notifications and server-rendered HTML with [Loqua](https://loqua-web.jacobfv123.workers.dev) —
@@ -83,7 +83,7 @@ Keep `apiKey` on the server. Never expose it to a browser.
 ### Where translations come from
 
 A translation map is a flat JSON object, `{ "<hash>": "<translated ICU string>" }`, the same
-payload the Loqua CLI writes and the CDN serves. For each locale the sources are tried in
+payload `@loqua/cli` writes and the CDN serves. For each locale the sources are tried in
 priority order, and the first one that yields a map wins:
 
 1. **`loadTranslations(locale)`** — your own function (database, S3, bundled import, ...).
@@ -186,7 +186,23 @@ t("Read the <0>docs</0>", { 0: (chunks) => `<a href="/docs">${chunks}</a>` });
 - `t.locale` is the locale it translates into.
 - `t.resolve(message, values)` returns a promise; see [runtime translation](#runtime-translation).
 
-For the Loqua CLI to extract your strings, pass string literals to `t()`.
+**Extraction.** `npx @loqua/cli translate` (or `extract`) scans your Node sources for calls that
+come from this package and registers their strings, so you do not have to maintain key files. It
+recognises:
+
+- `t("literal", values)` where `t` comes from `getLoqua()` imported from `@loqua/node`
+  (`const t = await getLoqua()`), including the `$context` / `$id` values;
+- `msg("literal", options)` imported from `@loqua/node`;
+- entries in dictionary files.
+
+The first argument must be a string literal (a template literal without `${}` is fine). A
+variable, a concatenation or an interpolated template cannot be analysed statically, so it is
+reported and skipped; such strings are not translated ahead of time and fall back to the source
+text (or to [runtime translation](#runtime-translation) if you enable it). `tx()` is
+runtime-only and is never extracted. Extraction follows imports from `@loqua/node` as written, so
+`t` values that come from elsewhere (for example the `req.t` helper added by the middleware, or a
+function you wrap around `t`) may not be detected; prefer `getLoqua()` and `msg()` where you
+want strings picked up. Check the CLI's own README for the current list of supported patterns.
 
 ### `msg(message, options?)` and `getMessages()`
 

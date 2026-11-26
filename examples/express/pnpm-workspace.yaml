@@ -2,3 +2,6 @@
 # optional dependencies, so its postinstall script is not needed.
 allowBuilds:
   esbuild: false
+
+overrides:
+  "@loqua/core": "link:../../../core"
