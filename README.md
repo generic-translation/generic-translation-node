@@ -199,10 +199,9 @@ The first argument must be a string literal (a template literal without `${}` is
 variable, a concatenation or an interpolated template cannot be analysed statically, so it is
 reported and skipped; such strings are not translated ahead of time and fall back to the source
 text (or to [runtime translation](#runtime-translation) if you enable it). `tx()` is
-runtime-only and is never extracted. Extraction follows imports from `@loqua/node` as written, so
-`t` values that come from elsewhere (for example the `req.t` helper added by the middleware, or a
-function you wrap around `t`) may not be detected; prefer `getLoqua()` and `msg()` where you
-want strings picked up. Check the CLI's own README for the current list of supported patterns.
+runtime-only and is never extracted. The CLI also recognises the `req.t` helper added by the middleware (including `const { t } = req`)
+and Hono's `c.get("t")`. A function you wrap around `t` yourself is not detected; call `t` directly
+or use `msg()` where you want strings picked up. Check the CLI's own README for the current list of supported patterns.
 
 ### `msg(message, options?)` and `getMessages()`
 
