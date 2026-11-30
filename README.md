@@ -1,39 +1,39 @@
-# @loqua/node
+# @generic-translation/node
 
-> **Not on npm yet.** The `@loqua/*` packages are built and verified for publishing but have not been published to the npm registry yet, so the `npm install` / `npx @loqua/cli` commands below will not work until they are. The command-line tool is the `@loqua/cli` package (the unscoped name `loqua` is taken on npm by an unrelated project); once installed it provides a `loqua` binary. Until release, clone [JacobFV/loqua](https://github.com/JacobFV/loqua) with `--recurse-submodules`, run `pnpm run bootstrap`, and link the packages (for example `pnpm add link:/path/to/loqua/packages/react`) or run the CLI with `node /path/to/loqua/packages/cli/dist/cli.js`.
+> **Not on npm yet.** The `@generic-translation/*` packages are built and verified for publishing but have not been published to the npm registry yet, so the `npm install` / `npx @generic-translation/cli` commands below will not work until they are. The command-line tool is the `@generic-translation/cli` package (the unscoped name `generic-translation` is taken on npm by an unrelated project); once installed it provides a `generic-translation` binary. Until release, clone [generic-translation/generic-translation](https://github.com/generic-translation/generic-translation) with `--recurse-submodules`, run `pnpm run bootstrap`, and link the packages (for example `pnpm add link:/path/to/generic-translation/packages/react`) or run the CLI with `node /path/to/generic-translation/packages/cli/dist/cli.js`.
 
 Server-side internationalization for Node backends. Translate API responses, emails,
-notifications and server-rendered HTML with [Loqua](https://loqua-web.jacobfv123.workers.dev) —
+notifications and server-rendered HTML with [Generic Translation](https://generic-translation.pages.dev) —
 in Express, Fastify, Hono, or a plain `http` server.
 
 - Request-scoped locale through `AsyncLocalStorage`: no `req` threading through your call stack.
 - ICU MessageFormat (plurals, selects, numbers, dates, tags), keyed by content hash — the source
   string *is* the key.
-- Translations from a custom loader, local JSON files, or the Loqua CDN, cached in memory with
+- Translations from a custom loader, local JSON files, or the Generic Translation CDN, cached in memory with
   stale-while-revalidate.
 - Optional on-demand translation of strings that have not been translated yet.
-- ESM + CJS + types. One runtime dependency (`@loqua/core`, itself dependency-free). Node >= 20.
+- ESM + CJS + types. One runtime dependency (`@generic-translation/core`, itself dependency-free). Node >= 20.
 
 ## Install
 
 ```sh
-pnpm add @loqua/node
+pnpm add @generic-translation/node
 ```
 
 ## Quick start (Express)
 
 ```ts
 import express from "express";
-import { initializeLoqua, loquaExpress, getLoqua, formatCurrency } from "@loqua/node";
+import { initializeGenericTranslation, genericTranslationExpress, getGenericTranslation, formatCurrency } from "@generic-translation/node";
 
-initializeLoqua({
+initializeGenericTranslation({
   defaultLocale: "en",
   locales: ["es", "fr", "ja"],
-  projectId: process.env.LOQUA_PROJECT_ID, // published translations come from the Loqua CDN
+  projectId: process.env.GENERIC_TRANSLATION_PROJECT_ID, // published translations come from the Generic Translation CDN
 });
 
 const app = express();
-app.use(loquaExpress());
+app.use(genericTranslationExpress());
 
 app.get("/", (req, res) => {
   res.send(req.t("Hello {name}, you have {count, plural, one {# message} other {# messages}}.", {
@@ -44,7 +44,7 @@ app.get("/", (req, res) => {
 
 // Anywhere deeper in the call stack — no request object needed:
 async function orderSummary(total: number) {
-  const t = await getLoqua();
+  const t = await getGenericTranslation();
   return t("Your total is {total}", { total: formatCurrency(total, "EUR") });
 }
 
@@ -60,16 +60,16 @@ A runnable version lives in [`examples/express`](./examples/express).
 
 ## Configuration
 
-Call `initializeLoqua(options)` once at startup, before handling requests. Calling it again
+Call `initializeGenericTranslation(options)` once at startup, before handling requests. Calling it again
 replaces the configuration and drops all caches.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `defaultLocale` | `string` | `"en"` | Locale your source strings are written in. |
 | `locales` | `string[]` | `[]` | Locales you serve. The default locale is always included. |
-| `projectId` | `string` | `LOQUA_PROJECT_ID` | Loqua project. Enables the CDN source. |
-| `apiKey` | `string` | `LOQUA_API_KEY` | Project API key. Only needed for runtime translation (`translations:generate`). |
-| `baseUrl` | `string` | `LOQUA_API_URL`, then the public API | API / CDN origin. |
+| `projectId` | `string` | `GENERIC_TRANSLATION_PROJECT_ID` | Generic Translation project. Enables the CDN source. |
+| `apiKey` | `string` | `GENERIC_TRANSLATION_API_KEY` | Project API key. Only needed for runtime translation (`translations:generate`). |
+| `baseUrl` | `string` | `GENERIC_TRANSLATION_API_URL`, then the public API | API / CDN origin. |
 | `loadTranslations` | `(locale) => Promise<Record<string, string>>` | — | Custom source. Highest priority. |
 | `translationsDir` | `string` | — | Directory containing `[locale].json` maps. |
 | `dictionary` | `object \| string` | — | Nested dictionary, or a path to its JSON file. |
@@ -83,7 +83,7 @@ Keep `apiKey` on the server. Never expose it to a browser.
 ### Where translations come from
 
 A translation map is a flat JSON object, `{ "<hash>": "<translated ICU string>" }`, the same
-payload `@loqua/cli` writes and the CDN serves. For each locale the sources are tried in
+payload `@generic-translation/cli` writes and the CDN serves. For each locale the sources are tried in
 priority order, and the first one that yields a map wins:
 
 1. **`loadTranslations(locale)`** — your own function (database, S3, bundled import, ...).
@@ -117,7 +117,7 @@ nothing matches, the default locale is bound.
 
 ```ts
 await withLocale(user.locale, async () => {
-  const t = await getLoqua();
+  const t = await getGenericTranslation();
   await sendEmail(user.email, t("Your order has shipped"));
 });
 ```
@@ -134,7 +134,7 @@ Also: `getLocales()` (supported locales, default first) and `getDefaultLocale()`
 Negotiates the locale for a request, in this order:
 
 1. `?locale=` query parameter
-2. `loqua-locale` cookie
+2. `generic-translation-locale` cookie
 3. `Accept-Language` header (by quality)
 4. the default locale
 
@@ -150,7 +150,7 @@ For servers without a middleware layer: negotiates the locale, loads its transla
 
 ```ts
 import { createServer } from "node:http";
-import { withRequestLocale } from "@loqua/node";
+import { withRequestLocale } from "@generic-translation/node";
 
 createServer((req, res) =>
   withRequestLocale(req, (t, locale) => {
@@ -162,12 +162,12 @@ createServer((req, res) =>
 
 ## Translating
 
-### `getLoqua(locale?)` → `t`
+### `getGenericTranslation(locale?)` → `t`
 
 Async: resolves once the locale's translations are loaded. `locale` defaults to the current one.
 
 ```ts
-const t = await getLoqua();
+const t = await getGenericTranslation();
 
 t("Welcome back!");
 t("Hello {name}", { name });
@@ -186,13 +186,13 @@ t("Read the <0>docs</0>", { 0: (chunks) => `<a href="/docs">${chunks}</a>` });
 - `t.locale` is the locale it translates into.
 - `t.resolve(message, values)` returns a promise; see [runtime translation](#runtime-translation).
 
-**Extraction.** `npx @loqua/cli translate` (or `extract`) scans your Node sources for calls that
+**Extraction.** `npx @generic-translation/cli translate` (or `extract`) scans your Node sources for calls that
 come from this package and registers their strings, so you do not have to maintain key files. It
 recognises:
 
-- `t("literal", values)` where `t` comes from `getLoqua()` imported from `@loqua/node`
-  (`const t = await getLoqua()`), including the `$context` / `$id` values;
-- `msg("literal", options)` imported from `@loqua/node`;
+- `t("literal", values)` where `t` comes from `getGenericTranslation()` imported from `@generic-translation/node`
+  (`const t = await getGenericTranslation()`), including the `$context` / `$id` values;
+- `msg("literal", options)` imported from `@generic-translation/node`;
 - entries in dictionary files.
 
 The first argument must be a string literal (a template literal without `${}` is fine). A
@@ -208,13 +208,13 @@ or use `msg()` where you want strings picked up. Check the CLI's own README for 
 Declare messages at module scope, where there is no request yet:
 
 ```ts
-import { msg, getLoqua } from "@loqua/node";
+import { msg, getGenericTranslation } from "@generic-translation/node";
 
 const SUBJECT = msg("Your invoice for {month}");
 const CTA = msg("Pay now", { context: "email button", id: "invoice.cta" });
 
 export async function invoiceEmail(month: string) {
-  const t = await getLoqua();
+  const t = await getGenericTranslation();
   return { subject: t(SUBJECT, { month }), button: t(CTA) };
 }
 ```
@@ -224,7 +224,7 @@ accepts in place of a string (its context travels with it). `getMessages()` retu
 registered so far, de-duplicated by hash — handy for submitting strings for translation:
 
 ```ts
-import { getMessages, getClient } from "@loqua/node";
+import { getMessages, getClient } from "@generic-translation/node";
 
 await getClient().submitEntries({ entries: getMessages() });
 ```
@@ -243,7 +243,7 @@ message or `[message, { context }]`; ids are dot paths.
 ```
 
 ```ts
-initializeLoqua({ defaultLocale: "en", locales: ["es"], dictionary: "./dictionary.json" });
+initializeGenericTranslation({ defaultLocale: "en", locales: ["es"], dictionary: "./dictionary.json" });
 
 const d = await getDictionary();
 d("nav.home");
@@ -257,15 +257,15 @@ Entries are stored by hash like every other string, so the dictionary shares tra
 
 ### Runtime translation
 
-Runtime translation asks the Loqua API to translate a string the moment it is first needed. It
+Runtime translation asks the Generic Translation API to translate a string the moment it is first needed. It
 needs `projectId` and an `apiKey` with the `translations:generate` permission.
 
 ```ts
-initializeLoqua({
+initializeGenericTranslation({
   defaultLocale: "en",
   locales: ["es", "fr"],
-  projectId: process.env.LOQUA_PROJECT_ID,
-  apiKey: process.env.LOQUA_API_KEY,
+  projectId: process.env.GENERIC_TRANSLATION_PROJECT_ID,
+  apiKey: process.env.GENERIC_TRANSLATION_API_KEY,
   runtimeTranslation: true, // or "background" | "await"
 });
 ```
@@ -275,12 +275,12 @@ Two modes decide what happens when `t()` meets a string with no translation:
 | Mode | Behaviour |
 |---|---|
 | `"background"` (`true`) | `t()` returns the source text immediately and starts a translation in the background. Later calls return the translation. Requests are never slowed down. |
-| `"await"` | `getLoqua()` / `getDictionary()` wait until every message registered with `msg()` and every dictionary entry is translated (batched, 50 per request). Inline `t("...")` literals still behave as in background mode. |
+| `"await"` | `getGenericTranslation()` / `getDictionary()` wait until every message registered with `msg()` and every dictionary entry is translated (batched, 50 per request). Inline `t("...")` literals still behave as in background mode. |
 
 In either mode you can wait for a single string explicitly:
 
 ```ts
-const t = await getLoqua();
+const t = await getGenericTranslation();
 const text = await t.resolve("A brand new string {n}", { n: 1 });
 ```
 
@@ -312,7 +312,7 @@ Thin wrappers over `Intl`, bound to the current locale (falling back to the defa
 Pass `locales` in the options to override.
 
 ```ts
-import { formatNum, formatCurrency, formatDateTime, formatRelativeTime, formatList } from "@loqua/node";
+import { formatNum, formatCurrency, formatDateTime, formatRelativeTime, formatList } from "@generic-translation/node";
 
 formatNum(1234567.891);                          // "1.234.567,891" in de
 formatNum(0.42, { style: "percent" });
@@ -324,7 +324,7 @@ formatList(["Ada", "Grace", "Linus"]);           // "Ada, Grace, and Linus"
 
 ## Framework adapters
 
-None of the adapters import their framework; they are structurally typed, so `@loqua/node` adds
+None of the adapters import their framework; they are structurally typed, so `@generic-translation/node` adds
 no framework dependency. All accept the same options:
 
 ```ts
@@ -332,28 +332,28 @@ no framework dependency. All accept the same options:
   locale?: (req) => string | undefined; // custom detection; undefined falls back to negotiation
   contentLanguage?: boolean;            // set Content-Language (+ Vary). Default true
   queryParam?: string;                  // default "locale"
-  cookieName?: string;                  // default "loqua-locale"
+  cookieName?: string;                  // default "generic-translation-locale"
 }
 ```
 
-### Express / Connect — `loquaExpress(options?)`
+### Express / Connect — `genericTranslationExpress(options?)`
 
 Sets `req.locale` and `req.t`, sends `Content-Language` and `Vary: Accept-Language`, and runs the
 rest of the request inside the locale context.
 
 ```ts
-app.use(loquaExpress());
+app.use(genericTranslationExpress());
 app.get("/", (req, res) => res.send(req.t("Hello!")));
 ```
 
 TypeScript users can declare the added properties once:
 
 ```ts
-import type { LoquaRequestExtensions } from "@loqua/node";
+import type { GenericTranslationRequestExtensions } from "@generic-translation/node";
 
 declare global {
   namespace Express {
-    interface Request extends LoquaRequestExtensions {}
+    interface Request extends GenericTranslationRequestExtensions {}
   }
 }
 ```
@@ -361,37 +361,37 @@ declare global {
 Resolve the locale from a signed-in user:
 
 ```ts
-app.use(loquaExpress({ locale: (req) => req.user?.locale }));
+app.use(genericTranslationExpress({ locale: (req) => req.user?.locale }));
 ```
 
-### Fastify — `loquaFastify`
+### Fastify — `genericTranslationFastify`
 
 ```ts
 import Fastify from "fastify";
-import { loquaFastify, type LoquaRequestExtensions } from "@loqua/node";
+import { genericTranslationFastify, type GenericTranslationRequestExtensions } from "@generic-translation/node";
 
 declare module "fastify" {
-  interface FastifyRequest extends LoquaRequestExtensions {}
+  interface FastifyRequest extends GenericTranslationRequestExtensions {}
 }
 
 const app = Fastify();
-await app.register(loquaFastify);
+await app.register(genericTranslationFastify);
 app.get("/", (request) => ({ message: request.t("Hello!") }));
 ```
 
 `request.locale` and `request.t` are available from `onRequest` onwards; the async context
-(`getLocale()`, `getLoqua()` without arguments, formatters) is bound from `preValidation`, so it
+(`getLocale()`, `getGenericTranslation()` without arguments, formatters) is bound from `preValidation`, so it
 is in place for validation, `preHandler` hooks and handlers. The plugin applies to the whole
 instance it is registered on.
 
-### Hono — `loquaHono(options?)`
+### Hono — `genericTranslationHono(options?)`
 
 ```ts
 import { Hono } from "hono";
-import { loquaHono, type LoquaHonoVariables } from "@loqua/node";
+import { genericTranslationHono, type GenericTranslationHonoVariables } from "@generic-translation/node";
 
-const app = new Hono<{ Variables: LoquaHonoVariables }>();
-app.use(loquaHono());
+const app = new Hono<{ Variables: GenericTranslationHonoVariables }>();
+app.use(genericTranslationHono());
 app.get("/", (c) => c.text(c.get("t")("Hello!")));
 ```
 
@@ -410,35 +410,35 @@ directly — it only needs `(req, res, next)`.
 | `getTranslations(locale?)` | The merged `hash → translation` map for a locale (e.g. to hand to a client). |
 | `preloadTranslations(locales?)` | Warm the cache. |
 | `clearTranslationCache(locale?)` | Drop loaded and runtime translations. |
-| `getClient()` | The configured `@loqua/core` `Loqua` API client. |
+| `getClient()` | The configured `@generic-translation/core` `GenericTranslation` API client. |
 | `getDictionaryEntries()` | Flattened dictionary entries with hashes. |
-| `clearMessages()`, `resetLoqua()` | Test helpers. |
+| `clearMessages()`, `resetGenericTranslation()` | Test helpers. |
 | `LOCALE_COOKIE`, `LOCALE_QUERY_PARAM`, `DEFAULT_CACHE_TTL_MS` | Constants. |
 
-Types: `LoquaNodeOptions`, `TFunction`, `DFunction`, `TranslateValues`, `RegisteredMessage`,
+Types: `GenericTranslationNodeOptions`, `TFunction`, `DFunction`, `TranslateValues`, `RegisteredMessage`,
 `MsgOptions`, `TxOptions`, `TranslationMap`, `Dictionary`, `RuntimeMode`, `RequestLike`,
-`RequestLocaleOptions`, `LoquaMiddlewareOptions`, `LoquaRequestExtensions`, `LoquaHonoVariables`,
-`LoquaErrorInfo`.
+`RequestLocaleOptions`, `GenericTranslationMiddlewareOptions`, `GenericTranslationRequestExtensions`, `GenericTranslationHonoVariables`,
+`GenericTranslationErrorInfo`.
 
 ## Testing your app
 
-Give `initializeLoqua` a `loadTranslations` function and no `projectId`, and nothing touches the
+Give `initializeGenericTranslation` a `loadTranslations` function and no `projectId`, and nothing touches the
 network:
 
 ```ts
-import { hashSourceSync } from "@loqua/core";
-import { initializeLoqua, getLoqua, resetLoqua } from "@loqua/node";
+import { hashSourceSync } from "@generic-translation/core";
+import { initializeGenericTranslation, getGenericTranslation, resetGenericTranslation } from "@generic-translation/node";
 
 beforeEach(() => {
-  resetLoqua();
-  initializeLoqua({
+  resetGenericTranslation();
+  initializeGenericTranslation({
     locales: ["es"],
     loadTranslations: async () => ({ [hashSourceSync({ source: "Hello" })]: "Hola" }),
   });
 });
 
 test("greets in Spanish", async () => {
-  expect((await getLoqua("es"))("Hello")).toBe("Hola");
+  expect((await getGenericTranslation("es"))("Hello")).toBe("Hola");
 });
 ```
 
@@ -451,7 +451,7 @@ pnpm test       # vitest
 pnpm typecheck
 ```
 
-`@loqua/core` is linked from `../core` and must be built first.
+`@generic-translation/core` is linked from `../core` and must be built first.
 
 ## License
 

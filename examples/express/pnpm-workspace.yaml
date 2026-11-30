@@ -4,4 +4,4 @@ allowBuilds:
   esbuild: false
 
 overrides:
-  "@loqua/core": "link:../../../core"
+  "@generic-translation/core": "link:../../../core"

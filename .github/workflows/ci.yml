@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
 
-# pnpm-workspace.yaml overrides @loqua/core with link:../core, so core is checked
+# pnpm-workspace.yaml overrides @generic-translation/core with link:../core, so core is checked
 # out next to this package (packages/core and packages/node) and built first.
 jobs:
   test:
@@ -23,7 +23,7 @@ jobs:
           path: packages/node
       - uses: actions/checkout@v4
         with:
-          repository: JacobFV/loqua-core
+          repository: generic-translation/generic-translation-core
           path: packages/core
       - uses: pnpm/action-setup@v4
         with:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - name: Build @loqua/core
+      - name: Build @generic-translation/core
         working-directory: packages/core
         run: pnpm install --frozen-lockfile && pnpm build
       - run: pnpm install --frozen-lockfile

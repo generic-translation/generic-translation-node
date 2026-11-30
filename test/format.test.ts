@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { formatCurrency, formatDateTime, formatList, formatNum, formatRelativeTime, initializeLoqua, resetLoqua, withLocale } from "../src";
+import { formatCurrency, formatDateTime, formatList, formatNum, formatRelativeTime, initializeGenericTranslation, resetGenericTranslation, withLocale } from "../src";
 
 beforeEach(() => {
-  resetLoqua();
-  initializeLoqua({ defaultLocale: "en-US", locales: ["de", "fr", "es"] });
+  resetGenericTranslation();
+  initializeGenericTranslation({ defaultLocale: "en-US", locales: ["de", "fr", "es"] });
 });
 
 const nf = (locale: string, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, opts);

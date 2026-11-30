@@ -1,4 +1,4 @@
-import { hashSourceSync } from "@loqua/core";
+import { hashSourceSync } from "@generic-translation/core";
 
 export interface MsgOptions {
   /** Disambiguating context; part of the hash. */

@@ -1,11 +1,11 @@
 import { IncomingMessage } from "node:http";
 import { Socket } from "node:net";
 import { beforeEach, describe, expect, it } from "vitest";
-import { getLocale, getRequestLocale, initializeLoqua, resetLoqua, withRequestLocale } from "../src";
+import { getLocale, getRequestLocale, initializeGenericTranslation, resetGenericTranslation, withRequestLocale } from "../src";
 
 beforeEach(() => {
-  resetLoqua();
-  initializeLoqua({ defaultLocale: "en", locales: ["es", "fr", "de", "pt-BR", "zh-CN"] });
+  resetGenericTranslation();
+  initializeGenericTranslation({ defaultLocale: "en", locales: ["es", "fr", "de", "pt-BR", "zh-CN"] });
 });
 
 function incoming(url: string, headers: Record<string, string> = {}): IncomingMessage {
@@ -31,35 +31,35 @@ describe("getRequestLocale", () => {
   });
 
   it("prefers the cookie over Accept-Language", () => {
-    const req = incoming("/", { "Accept-Language": "fr", Cookie: "theme=dark; loqua-locale=de; other=1" });
+    const req = incoming("/", { "Accept-Language": "fr", Cookie: "theme=dark; generic-translation-locale=de; other=1" });
     expect(getRequestLocale(req)).toBe("de");
   });
 
   it("prefers the query parameter over cookie and header", () => {
-    const req = incoming("/page?x=1&locale=es", { "Accept-Language": "fr", Cookie: "loqua-locale=de" });
+    const req = incoming("/page?x=1&locale=es", { "Accept-Language": "fr", Cookie: "generic-translation-locale=de" });
     expect(getRequestLocale(req)).toBe("es");
   });
 
   it("ignores unsupported or malformed explicit choices and keeps negotiating", () => {
-    expect(getRequestLocale(incoming("/?locale=ja", { Cookie: "loqua-locale=de" }))).toBe("de");
+    expect(getRequestLocale(incoming("/?locale=ja", { Cookie: "generic-translation-locale=de" }))).toBe("de");
     expect(getRequestLocale(incoming("/?locale=%3Cscript%3E", { "Accept-Language": "fr" }))).toBe("fr");
-    expect(getRequestLocale(incoming("/?locale=", { Cookie: "loqua-locale=../../etc" }))).toBe("en");
+    expect(getRequestLocale(incoming("/?locale=", { Cookie: "generic-translation-locale=../../etc" }))).toBe("en");
   });
 
   it("normalises locale spelling", () => {
     expect(getRequestLocale(incoming("/?locale=pt_br"))).toBe("pt-BR");
-    expect(getRequestLocale(incoming("/", { Cookie: "loqua-locale=ZH-cn" }))).toBe("zh-CN");
+    expect(getRequestLocale(incoming("/", { Cookie: "generic-translation-locale=ZH-cn" }))).toBe("zh-CN");
   });
 
   it("works with a Fetch Request", () => {
     expect(getRequestLocale(new Request("https://x.test/a", { headers: { "accept-language": "de-AT,de;q=0.9" } }))).toBe("de");
     expect(getRequestLocale(new Request("https://x.test/a?locale=fr", { headers: { "accept-language": "de" } }))).toBe("fr");
-    expect(getRequestLocale(new Request("https://x.test/a", { headers: { cookie: "loqua-locale=es" } }))).toBe("es");
+    expect(getRequestLocale(new Request("https://x.test/a", { headers: { cookie: "generic-translation-locale=es" } }))).toBe("es");
   });
 
   it("works with Express-like objects (parsed query / cookies, originalUrl)", () => {
     expect(getRequestLocale({ headers: { "accept-language": "de" }, query: { locale: "fr" }, url: "/" })).toBe("fr");
-    expect(getRequestLocale({ headers: { "accept-language": "de" }, cookies: { "loqua-locale": "es" }, url: "/" })).toBe("es");
+    expect(getRequestLocale({ headers: { "accept-language": "de" }, cookies: { "generic-translation-locale": "es" }, url: "/" })).toBe("es");
     expect(getRequestLocale({ headers: {}, query: {}, originalUrl: "/mounted?locale=de", url: "/" })).toBe("de");
     expect(getRequestLocale({ headers: { "accept-language": ["fr;q=0.5", "de"] } })).toBe("de");
   });

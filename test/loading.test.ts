@@ -2,10 +2,10 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearTranslationCache, getLoqua, initializeLoqua, preloadTranslations, resetLoqua } from "../src";
+import { clearTranslationCache, getGenericTranslation, initializeGenericTranslation, preloadTranslations, resetGenericTranslation } from "../src";
 import { fakeApi, mapOf, until } from "./helpers";
 
-beforeEach(() => resetLoqua());
+beforeEach(() => resetGenericTranslation());
 afterEach(() => vi.useRealTimers());
 
 const flush = async () => {
@@ -18,15 +18,15 @@ describe("translation loading and caching", () => {
       await new Promise((r) => setTimeout(r, 10));
       return mapOf(["Hello", `Hello-${locale}`]);
     });
-    initializeLoqua({ locales: ["es", "fr"], loadTranslations: loader });
+    initializeGenericTranslation({ locales: ["es", "fr"], loadTranslations: loader });
 
-    const ts = await Promise.all(Array.from({ length: 25 }, (_, i) => getLoqua(i % 2 ? "es" : "fr")));
+    const ts = await Promise.all(Array.from({ length: 25 }, (_, i) => getGenericTranslation(i % 2 ? "es" : "fr")));
     expect(loader).toHaveBeenCalledTimes(2);
     expect(ts[0]!("Hello")).toBe("Hello-fr");
     expect(ts[1]!("Hello")).toBe("Hello-es");
 
-    await getLoqua("es");
-    await getLoqua("es");
+    await getGenericTranslation("es");
+    await getGenericTranslation("es");
     expect(loader).toHaveBeenCalledTimes(2);
   });
 
@@ -34,26 +34,26 @@ describe("translation loading and caching", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     let version = 1;
     const loader = vi.fn(async () => mapOf(["Hello", `v${version}`]));
-    initializeLoqua({ locales: ["es"], loadTranslations: loader, cacheTtlMs: 1000 });
+    initializeGenericTranslation({ locales: ["es"], loadTranslations: loader, cacheTtlMs: 1000 });
 
-    const t1 = await getLoqua("es");
+    const t1 = await getGenericTranslation("es");
     expect(t1("Hello")).toBe("v1");
 
     version = 2;
     vi.advanceTimersByTime(999);
-    expect((await getLoqua("es"))("Hello")).toBe("v1");
+    expect((await getGenericTranslation("es"))("Hello")).toBe("v1");
     expect(loader).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(2);
-    const stale = await getLoqua("es"); // triggers background refresh, returns stale immediately
+    const stale = await getGenericTranslation("es"); // triggers background refresh, returns stale immediately
     expect(loader).toHaveBeenCalledTimes(2);
-    await getLoqua("es"); // refresh in flight: not started twice
+    await getGenericTranslation("es"); // refresh in flight: not started twice
     expect(loader).toHaveBeenCalledTimes(2);
     await flush();
     // existing t functions see refreshed data too
     expect(stale("Hello")).toBe("v2");
     expect(t1("Hello")).toBe("v2");
-    expect((await getLoqua("es"))("Hello")).toBe("v2");
+    expect((await getGenericTranslation("es"))("Hello")).toBe("v2");
     expect(loader).toHaveBeenCalledTimes(2);
   });
 
@@ -65,48 +65,48 @@ describe("translation loading and caching", () => {
       if (fail) throw new Error("boom");
       return mapOf(["Hello", "Hola"]);
     });
-    initializeLoqua({ locales: ["es"], loadTranslations: loader, cacheTtlMs: 1000, onError });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola");
+    initializeGenericTranslation({ locales: ["es"], loadTranslations: loader, cacheTtlMs: 1000, onError });
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola");
 
     fail = true;
     vi.advanceTimersByTime(1001);
-    expect((await getLoqua("es"))("Hello")).toBe("Hola");
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola");
     await flush();
     expect(loader).toHaveBeenCalledTimes(2);
     expect(onError).toHaveBeenCalledWith(expect.any(Error), { phase: "load", locale: "es", source: "loader" });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola");
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola");
 
     fail = false;
     vi.advanceTimersByTime(1001);
-    await getLoqua("es");
+    await getGenericTranslation("es");
     await flush();
     expect(loader).toHaveBeenCalledTimes(3);
   });
 
   it("falls back to source text when the first load fails, without throwing", async () => {
     const onError = vi.fn();
-    initializeLoqua({
+    initializeGenericTranslation({
       locales: ["es"],
       onError,
       loadTranslations: async () => {
         throw new Error("offline");
       },
     });
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t("Hello {name}", { name: "Ada" })).toBe("Hello Ada");
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it("clearTranslationCache forces a reload; preloadTranslations warms all locales", async () => {
     const loader = vi.fn(async (_locale: string) => ({}));
-    initializeLoqua({ locales: ["es", "fr"], loadTranslations: loader });
+    initializeGenericTranslation({ locales: ["es", "fr"], loadTranslations: loader });
     await preloadTranslations();
     expect(loader.mock.calls.map((c) => c[0]).sort()).toEqual(["es", "fr"]);
-    await getLoqua("es");
+    await getGenericTranslation("es");
     expect(loader).toHaveBeenCalledTimes(2);
     clearTranslationCache("es");
-    await getLoqua("es");
-    await getLoqua("fr");
+    await getGenericTranslation("es");
+    await getGenericTranslation("fr");
     expect(loader).toHaveBeenCalledTimes(3);
     clearTranslationCache();
     await preloadTranslations(["fr"]);
@@ -115,14 +115,14 @@ describe("translation loading and caching", () => {
 
   it("ignores non-string values from a loader", async () => {
     const map = { ...mapOf(["Hello", "Hola"]), junk: 42 as unknown as string };
-    initializeLoqua({ locales: ["es"], loadTranslations: async () => map });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola");
+    initializeGenericTranslation({ locales: ["es"], loadTranslations: async () => map });
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola");
   });
 });
 
 describe("translation sources", () => {
   function dirWith(files: Record<string, unknown>) {
-    const dir = mkdtempSync(join(tmpdir(), "loqua-node-"));
+    const dir = mkdtempSync(join(tmpdir(), "generic-translation-node-"));
     for (const [name, content] of Object.entries(files)) {
       writeFileSync(join(dir, name), typeof content === "string" ? content : JSON.stringify(content));
     }
@@ -131,16 +131,16 @@ describe("translation sources", () => {
 
   it("reads [dir]/[locale].json", async () => {
     const dir = dirWith({ "es.json": mapOf(["Hello", "Hola (dir)"]) });
-    initializeLoqua({ locales: ["es", "fr"], translationsDir: dir });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola (dir)");
-    expect((await getLoqua("fr"))("Hello")).toBe("Hello"); // no fr.json, no error
+    initializeGenericTranslation({ locales: ["es", "fr"], translationsDir: dir });
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola (dir)");
+    expect((await getGenericTranslation("fr"))("Hello")).toBe("Hello"); // no fr.json, no error
   });
 
   it("fetches from the CDN when only a projectId is configured", async () => {
     const api = fakeApi({ cdn: { es: mapOf(["Hello", "Hola (cdn)"]) } });
-    initializeLoqua({ locales: ["es"], projectId: "prj_test", baseUrl: "https://api.test", fetch: api.fetch });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola (cdn)");
-    await getLoqua("es");
+    initializeGenericTranslation({ locales: ["es"], projectId: "prj_test", baseUrl: "https://api.test", fetch: api.fetch });
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola (cdn)");
+    await getGenericTranslation("es");
     expect(api.cdnCalls()).toHaveLength(1);
     expect(api.cdnCalls()[0]!.url).toBe("https://api.test/cdn/prj_test/es.json");
     expect(api.cdnCalls()[0]!.headers.get("authorization")).toBeNull();
@@ -151,11 +151,11 @@ describe("translation sources", () => {
     const dir = dirWith({ "es.json": mapOf(["Hello", "Hola (dir)"]) });
     const base = { locales: ["es"], projectId: "prj_test", baseUrl: "https://api.test", fetch: api.fetch };
 
-    initializeLoqua({ ...base, translationsDir: dir, loadTranslations: async () => mapOf(["Hello", "Hola (loader)"]) });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola (loader)");
+    initializeGenericTranslation({ ...base, translationsDir: dir, loadTranslations: async () => mapOf(["Hello", "Hola (loader)"]) });
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola (loader)");
 
-    initializeLoqua({ ...base, translationsDir: dir });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola (dir)");
+    initializeGenericTranslation({ ...base, translationsDir: dir });
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola (dir)");
     expect(api.calls).toHaveLength(0);
   });
 
@@ -163,7 +163,7 @@ describe("translation sources", () => {
     const api = fakeApi({ cdn: { es: mapOf(["Hello", "Hola (cdn)"]), fr: mapOf(["Hello", "Bonjour (cdn)"]) } });
     const dir = dirWith({ "es.json": "{ not json" });
     const onError = vi.fn();
-    initializeLoqua({
+    initializeGenericTranslation({
       locales: ["es", "fr"],
       projectId: "prj_test",
       baseUrl: "https://api.test",
@@ -172,9 +172,9 @@ describe("translation sources", () => {
       loadTranslations: async () => null,
       onError,
     });
-    expect((await getLoqua("es"))("Hello")).toBe("Hola (cdn)"); // loader: nothing, dir: invalid JSON
+    expect((await getGenericTranslation("es"))("Hello")).toBe("Hola (cdn)"); // loader: nothing, dir: invalid JSON
     expect(onError).toHaveBeenCalledWith(expect.anything(), { phase: "load", locale: "es", source: "dir" });
-    expect((await getLoqua("fr"))("Hello")).toBe("Bonjour (cdn)"); // dir: missing file
+    expect((await getGenericTranslation("fr"))("Hello")).toBe("Bonjour (cdn)"); // dir: missing file
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
@@ -183,14 +183,14 @@ describe("translation sources", () => {
     const cdn: Record<string, Record<string, string>> = {};
     const api = fakeApi({ cdn });
     const onError = vi.fn();
-    initializeLoqua({ locales: ["es"], projectId: "prj_test", baseUrl: "https://api.test", fetch: api.fetch, onError, cacheTtlMs: 3_600_000 });
-    const t = await getLoqua("es");
+    initializeGenericTranslation({ locales: ["es"], projectId: "prj_test", baseUrl: "https://api.test", fetch: api.fetch, onError, cacheTtlMs: 3_600_000 });
+    const t = await getGenericTranslation("es");
     expect(t("Hello")).toBe("Hello");
     expect(onError).toHaveBeenCalledTimes(1);
 
     cdn.es = mapOf(["Hello", "Hola (cdn)"]);
     vi.advanceTimersByTime(31_000);
-    await getLoqua("es");
+    await getGenericTranslation("es");
     vi.useRealTimers();
     await until(() => t("Hello") === "Hola (cdn)");
     expect(api.cdnCalls()).toHaveLength(2);

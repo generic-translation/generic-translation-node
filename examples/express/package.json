@@ -1,15 +1,15 @@
 {
-  "name": "loqua-express-example",
+  "name": "generic-translation-express-example",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Minimal Express app localised with @loqua/node.",
+  "description": "Minimal Express app localised with @generic-translation/node.",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
   "dependencies": {
-    "@loqua/node": "link:../..",
+    "@generic-translation/node": "link:../..",
     "express": "^4.21.2"
   }
 }

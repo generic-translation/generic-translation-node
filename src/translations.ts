@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { getState, needsTranslation, resolveLocale, type LoquaErrorInfo, type State, type TranslationMap } from "./state";
+import { getState, needsTranslation, resolveLocale, type GenericTranslationErrorInfo, type State, type TranslationMap } from "./state";
 
 const EMPTY: TranslationMap = Object.freeze({}) as TranslationMap;
 
@@ -31,7 +31,7 @@ async function readDir(dir: string, locale: string): Promise<TranslationMap | un
  */
 async function fetchLocale(s: State, locale: string): Promise<{ map: TranslationMap; ok: boolean }> {
   const { loadTranslations, translationsDir, projectId, onError } = s.config;
-  const sources: Array<[NonNullable<LoquaErrorInfo["source"]>, () => Promise<unknown>]> = [];
+  const sources: Array<[NonNullable<GenericTranslationErrorInfo["source"]>, () => Promise<unknown>]> = [];
   if (loadTranslations) sources.push(["loader", () => loadTranslations(locale)]);
   if (translationsDir) sources.push(["dir", () => readDir(translationsDir, locale)]);
   if (projectId) sources.push(["cdn", () => s.client.fetchCdn(locale)]);

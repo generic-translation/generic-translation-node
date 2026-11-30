@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import {
   DEFAULT_BASE_URL,
   DEFAULT_SOURCE_LOCALE,
-  Loqua,
+  GenericTranslation,
   determineLocale,
   hashSourceSync,
   isValidLocale,
   requiresTranslation,
   standardizeLocale,
-} from "@loqua/core";
+} from "@generic-translation/core";
 
 /** `{ "<hash>": "<translated ICU string>" }` */
 export type TranslationMap = Record<string, string>;
@@ -23,27 +23,27 @@ export interface Dictionary {
  * How automatic runtime translation behaves for strings that have no translation yet.
  * - `"background"` (default): `t()` returns the source immediately and translates in the
  *   background; later calls get the translation.
- * - `"await"`: `getLoqua()` / `getDictionary()` wait for every registered message
+ * - `"await"`: `getGenericTranslation()` / `getDictionary()` wait for every registered message
  *   (`msg()` + dictionary) to be translated before resolving.
  */
 export type RuntimeMode = "await" | "background";
 
-export interface LoquaErrorInfo {
+export interface GenericTranslationErrorInfo {
   phase: "load" | "runtime";
   locale: string;
   source?: "loader" | "dir" | "cdn";
 }
 
-export interface LoquaNodeOptions {
+export interface GenericTranslationNodeOptions {
   /** Locale your source strings are written in. Default `"en"`. */
   defaultLocale?: string;
   /** Locales you serve. The default locale is always included. */
   locales?: string[];
-  /** Falls back to `LOQUA_PROJECT_ID`. */
+  /** Falls back to `GENERIC_TRANSLATION_PROJECT_ID`. */
   projectId?: string;
-  /** Falls back to `LOQUA_API_KEY`. Only needed for runtime translation. */
+  /** Falls back to `GENERIC_TRANSLATION_API_KEY`. Only needed for runtime translation. */
   apiKey?: string;
-  /** Falls back to `LOQUA_API_URL`, then the public Loqua API. */
+  /** Falls back to `GENERIC_TRANSLATION_API_URL`, then the public Generic Translation API. */
   baseUrl?: string;
   /** Custom translation source. Highest priority. */
   loadTranslations?: (locale: string) => Promise<TranslationMap | null | undefined>;
@@ -53,12 +53,12 @@ export interface LoquaNodeOptions {
   dictionary?: Dictionary | string;
   /** How long a loaded translation map is considered fresh. Default 60 000 ms. */
   cacheTtlMs?: number;
-  /** Translate missing strings on demand through the Loqua API. */
+  /** Translate missing strings on demand through the Generic Translation API. */
   runtimeTranslation?: boolean | RuntimeMode | { mode?: RuntimeMode };
   /** Custom `fetch` (tests, proxies). */
   fetch?: typeof fetch;
   /** Called for load / runtime translation failures. Default: `console.warn`. */
-  onError?: (error: unknown, info: LoquaErrorInfo) => void;
+  onError?: (error: unknown, info: GenericTranslationErrorInfo) => void;
 }
 
 export interface DictionaryEntry {
@@ -74,11 +74,11 @@ export interface ResolvedConfig {
   projectId?: string;
   apiKey?: string;
   baseUrl: string;
-  loadTranslations?: LoquaNodeOptions["loadTranslations"];
+  loadTranslations?: GenericTranslationNodeOptions["loadTranslations"];
   translationsDir?: string;
   cacheTtlMs: number;
   runtime: false | RuntimeMode;
-  onError: (error: unknown, info: LoquaErrorInfo) => void;
+  onError: (error: unknown, info: GenericTranslationErrorInfo) => void;
 }
 
 export interface CacheEntry {
@@ -89,7 +89,7 @@ export interface CacheEntry {
 
 export interface State {
   config: ResolvedConfig;
-  client: Loqua;
+  client: GenericTranslation;
   /** Loaded translation maps, per locale. */
   cache: Map<string, CacheEntry>;
   /** First loads in flight, per locale. */
@@ -142,15 +142,15 @@ function flattenDictionary(node: Dictionary, prefix: string, out: Map<string, Di
   }
 }
 
-function createState(options: LoquaNodeOptions): State {
+function createState(options: GenericTranslationNodeOptions): State {
   const defaultLocale = cleanLocale(options.defaultLocale) ?? DEFAULT_SOURCE_LOCALE;
   if (options.defaultLocale && !cleanLocale(options.defaultLocale)) {
-    throw new Error(`[loqua] Invalid defaultLocale: "${options.defaultLocale}"`);
+    throw new Error(`[generic-translation] Invalid defaultLocale: "${options.defaultLocale}"`);
   }
   const locales = [defaultLocale];
   for (const raw of options.locales ?? []) {
     const locale = cleanLocale(raw);
-    if (!locale) throw new Error(`[loqua] Invalid locale in "locales": "${raw}"`);
+    if (!locale) throw new Error(`[generic-translation] Invalid locale in "locales": "${raw}"`);
     if (!locales.includes(locale)) locales.push(locale);
   }
 
@@ -163,9 +163,9 @@ function createState(options: LoquaNodeOptions): State {
         ? rt
         : (rt.mode ?? "background");
 
-  const projectId = options.projectId ?? env("LOQUA_PROJECT_ID");
-  const apiKey = options.apiKey ?? env("LOQUA_API_KEY");
-  const baseUrl = (options.baseUrl ?? env("LOQUA_API_URL") ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const projectId = options.projectId ?? env("GENERIC_TRANSLATION_PROJECT_ID");
+  const apiKey = options.apiKey ?? env("GENERIC_TRANSLATION_API_KEY");
+  const baseUrl = (options.baseUrl ?? env("GENERIC_TRANSLATION_API_URL") ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
 
   const dictionary = new Map<string, DictionaryEntry>();
   if (options.dictionary) {
@@ -192,10 +192,10 @@ function createState(options: LoquaNodeOptions): State {
         options.onError ??
         ((error, info) => {
           const what = info.phase === "load" ? "load translations" : "translate at runtime";
-          console.warn(`[loqua] Failed to ${what} for "${info.locale}":`, error);
+          console.warn(`[generic-translation] Failed to ${what} for "${info.locale}":`, error);
         }),
     },
-    client: new Loqua({
+    client: new GenericTranslation({
       projectId,
       apiKey,
       baseUrl,
@@ -212,26 +212,26 @@ function createState(options: LoquaNodeOptions): State {
 }
 
 /**
- * Configure Loqua. Call once at startup, before handling requests.
+ * Configure Generic Translation. Call once at startup, before handling requests.
  * Calling it again replaces the configuration and drops every cache.
  */
-export function initializeLoqua(options: LoquaNodeOptions = {}): void {
+export function initializeGenericTranslation(options: GenericTranslationNodeOptions = {}): void {
   state = createState(options);
 }
 
 /** Drop configuration and caches (mainly for tests). Messages registered with `msg()` are kept. */
-export function resetLoqua(): void {
+export function resetGenericTranslation(): void {
   state = undefined;
 }
 
-/** Current state; lazily initialised from environment variables when `initializeLoqua` was never called. */
+/** Current state; lazily initialised from environment variables when `initializeGenericTranslation` was never called. */
 export function getState(): State {
   if (!state) state = createState({});
   return state;
 }
 
-/** The underlying `@loqua/core` API client, configured from `initializeLoqua`. */
-export function getClient(): Loqua {
+/** The underlying `@generic-translation/core` API client, configured from `initializeGenericTranslation`. */
+export function getClient(): GenericTranslation {
   return getState().client;
 }
 
@@ -271,7 +271,7 @@ export function getLocale(): string {
 
 /**
  * Run `fn` with `locale` bound to the async context. Everything called inside
- * (including after `await`) sees it through `getLocale()`, `getLoqua()`, `formatNum()`, ...
+ * (including after `await`) sees it through `getLocale()`, `getGenericTranslation()`, `formatNum()`, ...
  * Unsupported locales fall back to the closest supported one, then the default locale.
  */
 export function withLocale<T>(locale: string, fn: () => T): T {

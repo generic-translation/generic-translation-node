@@ -5,13 +5,13 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@loqua/core': link:../core
+  '@generic-translation/core': link:../core
 
 importers:
 
   .:
     dependencies:
-      '@loqua/core':
+      '@generic-translation/core':
         specifier: link:../core
         version: link:../core
     devDependencies:

@@ -8,5 +8,5 @@ export default defineConfig({
   sourcemap: true,
   target: "node20",
   platform: "node",
-  external: ["@loqua/core"],
+  external: ["@generic-translation/core"],
 });

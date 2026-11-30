@@ -4,7 +4,7 @@ import {
   formatList as coreFormatList,
   formatNum as coreFormatNum,
   formatRelativeTime as coreFormatRelativeTime,
-} from "@loqua/core";
+} from "@generic-translation/core";
 import { getDefaultLocale, getLocale } from "./state";
 
 type Locales = { locales?: string | string[] };

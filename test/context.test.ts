@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getLocale, getLocales, getDefaultLocale, getLoqua, initializeLoqua, resetLoqua, withLocale } from "../src";
+import { getLocale, getLocales, getDefaultLocale, getGenericTranslation, initializeGenericTranslation, resetGenericTranslation, withLocale } from "../src";
 import { mapOf, tick } from "./helpers";
 
 beforeEach(() => {
-  resetLoqua();
-  initializeLoqua({ defaultLocale: "en", locales: ["es", "fr", "ja", "pt-BR"] });
+  resetGenericTranslation();
+  initializeGenericTranslation({ defaultLocale: "en", locales: ["es", "fr", "ja", "pt-BR"] });
 });
 
 describe("withLocale / getLocale", () => {
@@ -69,13 +69,13 @@ describe("withLocale / getLocale", () => {
     expect(withLocale("not a locale!!", getLocale)).toBe("en");
   });
 
-  it("getLoqua() picks up the context locale, per concurrent request", async () => {
-    resetLoqua();
+  it("getGenericTranslation() picks up the context locale, per concurrent request", async () => {
+    resetGenericTranslation();
     const maps: Record<string, Record<string, string>> = {
       es: mapOf(["Hello", "Hola"]),
       fr: mapOf(["Hello", "Bonjour"]),
     };
-    initializeLoqua({
+    initializeGenericTranslation({
       defaultLocale: "en",
       locales: ["es", "fr"],
       loadTranslations: async (locale) => {
@@ -86,7 +86,7 @@ describe("withLocale / getLocale", () => {
     const run = (locale: string) =>
       withLocale(locale, async () => {
         await tick(Math.random() * 5);
-        const t = await getLoqua();
+        const t = await getGenericTranslation();
         await tick(Math.random() * 5);
         return `${t.locale}:${t("Hello")}`;
       });
@@ -95,6 +95,6 @@ describe("withLocale / getLocale", () => {
   });
 
   it("rejects invalid configuration", () => {
-    expect(() => initializeLoqua({ defaultLocale: "en", locales: ["!!"] })).toThrow(/Invalid locale/);
+    expect(() => initializeGenericTranslation({ defaultLocale: "en", locales: ["!!"] })).toThrow(/Invalid locale/);
   });
 });

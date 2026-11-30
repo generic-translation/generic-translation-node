@@ -1,4 +1,4 @@
-import { hashSourceSync, type DataFormat } from "@loqua/core";
+import { hashSourceSync, type DataFormat } from "@generic-translation/core";
 import { getState, needsTranslation, resolveLocale, type State } from "./state";
 import { loadLocale, lookup } from "./translations";
 
@@ -147,7 +147,7 @@ export interface TxOptions {
 }
 
 /**
- * Translate arbitrary text at runtime through the Loqua API (needs `projectId` + `apiKey`).
+ * Translate arbitrary text at runtime through the Generic Translation API (needs `projectId` + `apiKey`).
  * Results are cached in memory and concurrent identical calls share one request.
  * Resolves to the original text if translation is unnecessary or fails.
  */

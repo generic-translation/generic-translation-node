@@ -6,18 +6,18 @@ import {
   clearMessages,
   getDictionary,
   getDictionaryEntries,
-  getLoqua,
+  getGenericTranslation,
   getMessages,
   getTranslations,
-  initializeLoqua,
+  initializeGenericTranslation,
   msg,
-  resetLoqua,
+  resetGenericTranslation,
   withLocale,
 } from "../src";
 import { h, mapOf } from "./helpers";
 
 beforeEach(() => {
-  resetLoqua();
+  resetGenericTranslation();
   clearMessages();
 });
 
@@ -32,8 +32,8 @@ const es = mapOf(
   ["{count, plural, one {# item} other {# items}} in cart", "{count, plural, one {# artículo} other {# artículos}} en el carrito", "cart"],
 );
 
-function init(extra: Parameters<typeof initializeLoqua>[0] = {}) {
-  initializeLoqua({
+function init(extra: Parameters<typeof initializeGenericTranslation>[0] = {}) {
+  initializeGenericTranslation({
     defaultLocale: "en",
     locales: ["es", "fr"],
     loadTranslations: async (locale) => (locale === "es" ? es : {}),
@@ -41,10 +41,10 @@ function init(extra: Parameters<typeof initializeLoqua>[0] = {}) {
   });
 }
 
-describe("getLoqua / t", () => {
+describe("getGenericTranslation / t", () => {
   it("looks translations up by hash and formats ICU", async () => {
     init();
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t.locale).toBe("es");
     expect(t("Hello {name}", { name: "Ada" })).toBe("Hola Ada");
     const plural = "You have {count, plural, one {# message} other {# messages}}.";
@@ -54,7 +54,7 @@ describe("getLoqua / t", () => {
 
   it("uses $context as part of the key and strips $-metadata from values", async () => {
     init();
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t("Save", { $context: "button" })).toBe("Guardar");
     expect(t("Save", { $context: "finance", $id: "bank.save" })).toBe("Ahorrar");
     expect(t("Save")).toBe("Save"); // no context => different hash => source
@@ -62,22 +62,22 @@ describe("getLoqua / t", () => {
 
   it("falls back to the formatted source when a translation is missing", async () => {
     init();
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t("Goodbye {name}", { name: "Ada" })).toBe("Goodbye Ada");
-    const fr = await getLoqua("fr");
+    const fr = await getGenericTranslation("fr");
     expect(fr("Hello {name}", { name: "Ada" })).toBe("Hello Ada");
   });
 
   it("falls back to the source when the translation is malformed, and to raw text when both are", async () => {
     init();
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t("Broken {name}", { name: "x" })).toBe("Broken x");
     expect(t("Unclosed {name", { name: "x" })).toBe("Unclosed {name");
   });
 
   it("strips tags unless a tag function is given", async () => {
     init();
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t("Read the <0>docs</0> now")).toBe("Lee la documentación ahora");
     expect(t("Read the <0>docs</0> now", { 0: (chunks: string) => `<a href="/docs">${chunks}</a>` })).toBe(
       'Lee la <a href="/docs">documentación</a> ahora',
@@ -87,22 +87,22 @@ describe("getLoqua / t", () => {
   it("does not load or translate for the default locale", async () => {
     const loader = vi.fn(async () => es);
     init({ loadTranslations: loader });
-    const t = await getLoqua("en");
+    const t = await getGenericTranslation("en");
     expect(t("Hello {name}", { name: "Ada" })).toBe("Hello Ada");
-    expect((await getLoqua())("Home")).toBe("Home");
+    expect((await getGenericTranslation())("Home")).toBe("Home");
     expect(loader).not.toHaveBeenCalled();
   });
 
   it("defaults to the context locale and falls back for unsupported ones", async () => {
     init();
-    expect(await withLocale("es", async () => (await getLoqua())("Home"))).toBe("Inicio");
-    const t = await getLoqua("de");
+    expect(await withLocale("es", async () => (await getGenericTranslation())("Home"))).toBe("Inicio");
+    const t = await getGenericTranslation("de");
     expect(t.locale).toBe("en");
-    expect((await getLoqua("es-MX")).locale).toBe("es");
+    expect((await getGenericTranslation("es-MX")).locale).toBe("es");
   });
 
-  it("works without initializeLoqua (source passthrough)", async () => {
-    const t = await getLoqua();
+  it("works without initializeGenericTranslation (source passthrough)", async () => {
+    const t = await getGenericTranslation();
     expect(t("Hello {name}", { name: "Ada" })).toBe("Hello Ada");
   });
 
@@ -124,11 +124,11 @@ describe("msg / getMessages", () => {
     expect(SAVE).toMatchObject({ source: "Save", context: "button", id: "actions.save", hash: h("Save", "button"), dataFormat: "ICU" });
     expect(`${HELLO}`).toBe("Hello {name}");
 
-    const t = await getLoqua("es");
+    const t = await getGenericTranslation("es");
     expect(t(HELLO, { name: "Ada" })).toBe("Hola Ada");
     expect(t(SAVE)).toBe("Guardar");
     expect(t(SAVE, { $context: "finance" })).toBe("Ahorrar");
-    expect((await getLoqua("en"))(SAVE)).toBe("Save");
+    expect((await getGenericTranslation("en"))(SAVE)).toBe("Save");
   });
 });
 
@@ -164,7 +164,7 @@ describe("getDictionary", () => {
   });
 
   it("loads a dictionary from a JSON file path and lists its entries", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "loqua-dict-"));
+    const dir = mkdtempSync(join(tmpdir(), "generic-translation-dict-"));
     const file = join(dir, "dictionary.json");
     writeFileSync(file, JSON.stringify(dictionary));
     init({ dictionary: file });

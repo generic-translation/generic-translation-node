@@ -1,4 +1,4 @@
-import { formatMessage, hashSourceSync } from "@loqua/core";
+import { formatMessage, hashSourceSync } from "@generic-translation/core";
 import { getMessages, isRegisteredMessage, type RegisteredMessage } from "./messages";
 import { translateBatch, translateOne, type RuntimeRequest } from "./runtime";
 import { getState, needsTranslation, resolveLocale, type State } from "./state";
@@ -138,11 +138,11 @@ async function prepareLocale(s: State, locale: string): Promise<void> {
 /**
  * Get a translate function for `locale` (default: the current request locale).
  *
- *     const t = await getLoqua();
+ *     const t = await getGenericTranslation();
  *     t("Hello {name}", { name: "Ada" });
  *     t("Save", { $context: "button label" });
  */
-export async function getLoqua(locale?: string): Promise<TFunction> {
+export async function getGenericTranslation(locale?: string): Promise<TFunction> {
   const s = getState();
   const resolved = resolveLocale(locale);
   await prepareLocale(s, resolved);
@@ -161,7 +161,7 @@ export async function getLoqua(locale?: string): Promise<TFunction> {
 
 /**
  * Get a dictionary lookup function for `locale` (default: the current request locale).
- * The dictionary comes from the `dictionary` option of `initializeLoqua`.
+ * The dictionary comes from the `dictionary` option of `initializeGenericTranslation`.
  *
  *     const d = await getDictionary();
  *     d("nav.home");

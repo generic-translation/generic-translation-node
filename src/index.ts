@@ -1,6 +1,6 @@
 export {
-  initializeLoqua,
-  resetLoqua,
+  initializeGenericTranslation,
+  resetGenericTranslation,
   withLocale,
   getLocale,
   getLocales,
@@ -9,15 +9,15 @@ export {
   DEFAULT_CACHE_TTL_MS,
 } from "./state";
 export type {
-  LoquaNodeOptions,
-  LoquaErrorInfo,
+  GenericTranslationNodeOptions,
+  GenericTranslationErrorInfo,
   TranslationMap,
   Dictionary,
   DictionaryLeaf,
   RuntimeMode,
 } from "./state";
 
-export { getLoqua, getDictionary, getDictionaryEntries } from "./translate";
+export { getGenericTranslation, getDictionary, getDictionaryEntries } from "./translate";
 export type { TFunction, DFunction, TranslateValues } from "./translate";
 
 export { msg, getMessages, clearMessages } from "./messages";
@@ -33,12 +33,12 @@ export type { RequestLike, RequestLocaleOptions } from "./request";
 
 export { formatNum, formatCurrency, formatDateTime, formatRelativeTime, formatList } from "./format";
 
-export { loquaExpress, loquaFastify, loquaHono } from "./middleware";
+export { genericTranslationExpress, genericTranslationFastify, genericTranslationHono } from "./middleware";
 export type {
-  LoquaMiddlewareOptions,
-  LoquaRequestExtensions,
-  LoquaExpressMiddleware,
-  LoquaHonoVariables,
+  GenericTranslationMiddlewareOptions,
+  GenericTranslationRequestExtensions,
+  GenericTranslationExpressMiddleware,
+  GenericTranslationHonoVariables,
   FastifyLike,
   HonoContextLike,
   ExpressLikeResponse,

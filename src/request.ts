@@ -1,8 +1,8 @@
-import { parseAcceptLanguage } from "@loqua/core";
+import { parseAcceptLanguage } from "@generic-translation/core";
 import { getDefaultLocale, localeStorage, matchLocale } from "./state";
-import { getLoqua, type TFunction } from "./translate";
+import { getGenericTranslation, type TFunction } from "./translate";
 
-export const LOCALE_COOKIE = "loqua-locale";
+export const LOCALE_COOKIE = "generic-translation-locale";
 export const LOCALE_QUERY_PARAM = "locale";
 
 /**
@@ -18,7 +18,7 @@ export interface RequestLike {
 }
 
 export interface RequestLocaleOptions {
-  /** Cookie to read. Default `"loqua-locale"`. */
+  /** Cookie to read. Default `"generic-translation-locale"`. */
   cookieName?: string;
   /** Query parameter to read. Default `"locale"`. */
   queryParam?: string;
@@ -78,7 +78,7 @@ function cookieValue(req: RequestLike, name: string): string | undefined {
 
 /**
  * Negotiate the locale for a request. Priority: `?locale=` query parameter,
- * `loqua-locale` cookie, `Accept-Language` header, then the default locale.
+ * `generic-translation-locale` cookie, `Accept-Language` header, then the default locale.
  * Each candidate is matched against the configured locales.
  */
 export function getRequestLocale(req: RequestLike, options: RequestLocaleOptions = {}): string {
@@ -120,6 +120,6 @@ export async function withRequestLocale<T>(
   options?: RequestLocaleOptions,
 ): Promise<T> {
   const locale = getRequestLocale(req, options);
-  const t = await getLoqua(locale);
+  const t = await getGenericTranslation(locale);
   return localeStorage.run({ locale }, () => fn(t, locale));
 }

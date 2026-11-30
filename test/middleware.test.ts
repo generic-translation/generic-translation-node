@@ -7,14 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   formatNum,
   getLocale,
-  getLoqua,
-  initializeLoqua,
-  loquaExpress,
-  loquaFastify,
-  loquaHono,
-  resetLoqua,
+  getGenericTranslation,
+  initializeGenericTranslation,
+  genericTranslationExpress,
+  genericTranslationFastify,
+  genericTranslationHono,
+  resetGenericTranslation,
   withRequestLocale,
-  type LoquaHonoVariables,
+  type GenericTranslationHonoVariables,
   type TFunction,
 } from "../src";
 import { mapOf, tick } from "./helpers";
@@ -25,8 +25,8 @@ const maps: Record<string, Record<string, string>> = {
 };
 
 beforeEach(() => {
-  resetLoqua();
-  initializeLoqua({
+  resetGenericTranslation();
+  initializeGenericTranslation({
     defaultLocale: "en",
     locales: ["es", "fr", "de"],
     loadTranslations: async (locale) => {
@@ -50,14 +50,14 @@ async function listen(handler: Parameters<typeof createServer>[1]): Promise<stri
 
 const greetings: Record<string, string> = { en: "Hello Ada", es: "Hola Ada", fr: "Bonjour Ada", de: "Hello Ada" };
 
-describe("loquaExpress", () => {
-  function app(options?: Parameters<typeof loquaExpress>[0]) {
+describe("genericTranslationExpress", () => {
+  function app(options?: Parameters<typeof genericTranslationExpress>[0]) {
     const app = express();
-    app.use(loquaExpress(options));
+    app.use(genericTranslationExpress(options));
     app.get("/", async (req, res) => {
       const { t, locale } = req as typeof req & { t: TFunction; locale: string };
       await tick(Math.random() * 10); // interleave with other requests
-      const viaContext = await getLoqua();
+      const viaContext = await getGenericTranslation();
       res.json({
         locale,
         contextLocale: getLocale(),
@@ -90,8 +90,8 @@ describe("loquaExpress", () => {
       const res = await fetch(base + path, { headers });
       return [res.headers.get("content-language"), ((await res.json()) as { greeting: string }).greeting];
     };
-    expect(await get("/?locale=fr", { cookie: "loqua-locale=es", "accept-language": "de" })).toEqual(["fr", "Bonjour Ada"]);
-    expect(await get("/", { cookie: "loqua-locale=es", "accept-language": "de" })).toEqual(["es", "Hola Ada"]);
+    expect(await get("/?locale=fr", { cookie: "generic-translation-locale=es", "accept-language": "de" })).toEqual(["fr", "Bonjour Ada"]);
+    expect(await get("/", { cookie: "generic-translation-locale=es", "accept-language": "de" })).toEqual(["es", "Hola Ada"]);
     expect(await get("/", { "accept-language": "ja" })).toEqual(["en", "Hello Ada"]);
     expect(await get("/")).toEqual(["en", "Hello Ada"]);
   });
@@ -141,8 +141,8 @@ describe("plain http", () => {
     expect(await res.text()).toBe("fr|Bonjour Ada");
   });
 
-  it("works with loquaExpress used as a bare (req, res, next) function", async () => {
-    const middleware = loquaExpress();
+  it("works with genericTranslationExpress used as a bare (req, res, next) function", async () => {
+    const middleware = genericTranslationExpress();
     const base = await listen((req, res) => {
       middleware(req, res, () => {
         const { t } = req as typeof req & { t: TFunction };
@@ -155,17 +155,17 @@ describe("plain http", () => {
   });
 });
 
-describe("loquaFastify", () => {
+describe("genericTranslationFastify", () => {
   async function app() {
     const app = Fastify();
-    await app.register(loquaFastify);
+    await app.register(genericTranslationFastify);
     const handler = async (request: any) => {
       await tick(Math.random() * 10);
       return {
         locale: request.locale,
         contextLocale: getLocale(),
         greeting: request.t("Hello {name}", { name: "Ada" }),
-        contextGreeting: (await getLoqua())("Hello {name}", { name: "Ada" }),
+        contextGreeting: (await getGenericTranslation())("Hello {name}", { name: "Ada" }),
       };
     };
     app.get("/", handler);
@@ -208,10 +208,10 @@ describe("loquaFastify", () => {
   });
 });
 
-describe("loquaHono", () => {
+describe("genericTranslationHono", () => {
   function app() {
-    const app = new Hono<{ Variables: LoquaHonoVariables }>();
-    app.use(loquaHono());
+    const app = new Hono<{ Variables: GenericTranslationHonoVariables }>();
+    app.use(genericTranslationHono());
     app.get("/", async (c) => {
       await tick(Math.random() * 10);
       const t = c.get("t");
@@ -219,7 +219,7 @@ describe("loquaHono", () => {
         locale: c.get("locale"),
         contextLocale: getLocale(),
         greeting: t("Hello {name}", { name: "Ada" }),
-        contextGreeting: (await getLoqua())("Hello {name}", { name: "Ada" }),
+        contextGreeting: (await getGenericTranslation())("Hello {name}", { name: "Ada" }),
       });
     });
     return app;
@@ -230,7 +230,7 @@ describe("loquaHono", () => {
     expect(res.headers.get("content-language")).toBe("es");
     expect(res.headers.get("vary")).toMatch(/accept-language/i);
     expect(await res.json()).toEqual({ locale: "es", contextLocale: "es", greeting: "Hola Ada", contextGreeting: "Hola Ada" });
-    const cookie = await app().request("/", { headers: { cookie: "loqua-locale=fr" } });
+    const cookie = await app().request("/", { headers: { cookie: "generic-translation-locale=fr" } });
     expect(((await cookie.json()) as { greeting: string }).greeting).toBe("Bonjour Ada");
   });
 

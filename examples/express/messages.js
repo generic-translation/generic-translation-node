@@ -1,4 +1,4 @@
-import { msg } from "@loqua/node";
+import { msg } from "@generic-translation/node";
 
 // Messages declared at module scope: registered once, rendered per request with t().
 export const WELCOME = msg("Welcome back, {name}!");

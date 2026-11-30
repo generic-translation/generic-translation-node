@@ -9,32 +9,32 @@ import {
   getDictionary,
   getLocale,
   getLocales,
-  getLoqua,
-  initializeLoqua,
-  loquaExpress,
+  getGenericTranslation,
+  initializeGenericTranslation,
+  genericTranslationExpress,
   tx,
-} from "@loqua/node";
+} from "@generic-translation/node";
 import { DOCS_LINK, ORDER_COUNT, WELCOME } from "./messages.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 // 1. Configure once at startup.
-initializeLoqua({
+initializeGenericTranslation({
   defaultLocale: "en",
   locales: ["es", "fr"],
   // Local translation maps: translations/[locale].json, keyed by hash.
-  // Generate them with `npx loqua translate`, or drop this option and set
-  // LOQUA_PROJECT_ID to read published translations from the Loqua CDN instead.
+  // Generate them with `npx generic-translation translate`, or drop this option and set
+  // GENERIC_TRANSLATION_PROJECT_ID to read published translations from the Generic Translation CDN instead.
   translationsDir: join(here, "translations"),
   dictionary: join(here, "dictionary.json"),
-  // Translate strings that have no translation yet on demand (needs LOQUA_API_KEY).
-  runtimeTranslation: Boolean(process.env.LOQUA_API_KEY),
+  // Translate strings that have no translation yet on demand (needs GENERIC_TRANSLATION_API_KEY).
+  runtimeTranslation: Boolean(process.env.GENERIC_TRANSLATION_API_KEY),
 });
 
 const app = express();
 
-// 2. Negotiate the locale per request (?locale=, `loqua-locale` cookie, Accept-Language).
-app.use(loquaExpress());
+// 2. Negotiate the locale per request (?locale=, `generic-translation-locale` cookie, Accept-Language).
+app.use(genericTranslationExpress());
 
 // 3a. Use req.t directly in handlers.
 app.get("/", (req, res) => {
@@ -50,7 +50,7 @@ app.get("/", (req, res) => {
 
 // 3b. ...or anywhere deeper in the call stack, with no request object in sight.
 async function buildInvoice(order) {
-  const t = await getLoqua();
+  const t = await getGenericTranslation();
   const d = await getDictionary();
   return {
     locale: getLocale(),
@@ -72,7 +72,7 @@ app.get("/invoice", async (_req, res, next) => {
   }
 });
 
-// 3c. Translate user-generated content at runtime (needs LOQUA_PROJECT_ID + LOQUA_API_KEY).
+// 3c. Translate user-generated content at runtime (needs GENERIC_TRANSLATION_PROJECT_ID + GENERIC_TRANSLATION_API_KEY).
 app.get("/review", async (_req, res) => {
   res.json({ review: await tx("Great keyboard, the keys feel fantastic.", { context: "product review" }) });
 });
@@ -80,7 +80,7 @@ app.get("/review", async (_req, res) => {
 // Remember the visitor's choice in the cookie the middleware reads.
 app.get("/set-locale/:locale", (req, res) => {
   if (!getLocales().includes(req.params.locale)) return res.status(400).json({ error: "Unsupported locale" });
-  res.cookie("loqua-locale", req.params.locale, { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: "lax" });
+  res.cookie("generic-translation-locale", req.params.locale, { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: "lax" });
   res.redirect("/");
 });
 

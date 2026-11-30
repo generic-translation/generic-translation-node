@@ -1,4 +1,4 @@
-import { hashSourceSync } from "@loqua/core";
+import { hashSourceSync } from "@generic-translation/core";
 
 export const h = (source: string, context?: string) => hashSourceSync({ source, context });
 
@@ -24,7 +24,7 @@ export interface FakeApiOptions {
   status?: () => number | undefined;
 }
 
-/** An in-memory stand-in for the Loqua HTTP API, following SPEC.md. */
+/** An in-memory stand-in for the Generic Translation HTTP API, following SPEC.md. */
 export function fakeApi(options: FakeApiOptions = {}) {
   const calls: FakeCall[] = [];
   const json = (status: number, body: unknown) =>
